@@ -3,7 +3,7 @@ export default function CSRActivitiesPage() {
     <>
 
     <div>
-      <h1 className="text-3xl font-bold mb-6">CSR Activities</h1>
+      <h1 className="text-3xl font-bold mb-6 text-gray-900">CSR Activities</h1>
       
          </div>
         </>

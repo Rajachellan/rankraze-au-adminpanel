@@ -47,6 +47,7 @@ export default function DescriptionEditor() {
   const editor = useEditor({
     extensions: [StarterKit],
     content: "",
+    immediatelyRender: false,
   });
 
   return (

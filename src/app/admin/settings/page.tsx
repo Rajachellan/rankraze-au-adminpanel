@@ -1,7 +1,7 @@
 export default function SettingsPage() {
   return (
     <div>
-      <h1 className="text-3xl font-bold mb-6">Settings</h1>
+      <h1 className="text-3xl font-bold mb-6 text-gray-900">Settings</h1>
       <div className="bg-white p-6 rounded-xl shadow">
         <label className="block mb-4">
           <span className="text-gray-700">Site Name</span>

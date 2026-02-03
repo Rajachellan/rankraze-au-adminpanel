@@ -3,7 +3,7 @@ export default function CasestudyPage() {
     <>
 
     <div>
-      <h1 className="text-3xl font-bold mb-6">Case Study</h1>
+      <h1 className="text-3xl font-bold mb-6 text-gray-900">Case Study</h1>
       
          </div>
         </>

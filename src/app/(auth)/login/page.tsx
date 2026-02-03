@@ -12,13 +12,14 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center
       bg-gradient-to-b from-blue-950 via-blue-900 to-blue-800 px-4">
 
-      <div className="w-full max-w-md bg-gray-100 p-6 sm:p-8 rounded-xl shadow-lg">
-        <h1 className="text-2xl font-bold mb-6 text-center">
+      <div className="w-full max-w-md bg-gray-100 p-6 sm:p-8 rounded-xl shadow-lg
+        animate-scaleIn">
+        <h1 className="text-2xl font-bold mb-6 text-center animate-fadeIn">
           Admin Login
         </h1>
 
         <form className="space-y-4">
-          <div>
+          <div className="animate-slideUp delay-100">
             <label htmlFor="email" className="font-semibold text-gray-700">
               Email
             </label>
@@ -27,11 +28,12 @@ export default function LoginPage() {
               type="email"
               placeholder="Email"
               className="w-full mt-1 rounded-lg border border-gray-300 px-3 py-2
-              focus:outline-none focus:ring-2 focus:ring-blue-500"
+              focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
+              transition-all duration-300 hover:border-blue-400"
             />
           </div>
 
-          <div>
+          <div className="animate-slideUp delay-200">
             <label htmlFor="password" className="font-semibold text-gray-700">
               Password
             </label>
@@ -40,7 +42,8 @@ export default function LoginPage() {
               type="password"
               placeholder="Password"
               className="w-full mt-1 rounded-lg border border-gray-300 px-3 py-2
-              focus:outline-none focus:ring-2 focus:ring-blue-500"
+              focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
+              transition-all duration-300 hover:border-blue-400"
             />
           </div>
         </form>
@@ -48,15 +51,18 @@ export default function LoginPage() {
         <button
           onClick={handleLogin}
           className="w-full mt-6 bg-green-600 text-white py-2.5 rounded-lg
-          hover:bg-green-700 transition font-semibold"
+          hover:bg-green-700 hover:shadow-lg hover:scale-[1.02] 
+          active:scale-[0.98] transition-all duration-300 font-semibold
+          animate-slideUp delay-300"
         >
           Login
         </button>
 
-        <div className="text-center mt-4">
+        <div className="text-center mt-4 animate-fadeIn delay-400">
           <Link
             href="/register"
-            className="underline text-blue-600 hover:text-red-500"
+            className="underline text-blue-600 hover:text-red-500 
+            transition-colors duration-300"
           >
             Register
           </Link>
