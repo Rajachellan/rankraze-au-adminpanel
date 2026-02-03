@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_IMAGE   = "rankraze-Admin-Panel"
+        DOCKER_IMAGE   = "rankraze-admin-Panel"
         CONTAINER_NAME = "rankraze-admin-panel-container"
         APP_PORT       = "3003"
 
