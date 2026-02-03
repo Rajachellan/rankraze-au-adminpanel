@@ -2,20 +2,20 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_IMAGE   = "rankraze-admin-Panel"
+        DOCKER_IMAGE   = "rankraze-admin-panel"
         CONTAINER_NAME = "rankraze-admin-panel-container"
         APP_PORT       = "3003"
 
         HOST_UPLOAD_DIR      = "/home/rankraze/uploads"
         CONTAINER_UPLOAD_DIR = "/app/uploads"
 
-        // Default environment variables
         NODE_ENV     = "production"
         API_BASE_URL = "https://api.rankraze.com"
         LOG_LEVEL    = "info"
     }
 
     stages {
+
         stage('Checkout Code') {
             steps {
                 git branch: 'dev',
@@ -26,29 +26,29 @@ pipeline {
 
         stage('Install Dependencies') {
             steps {
-                sh '''
+                sh """
                 echo "📦 Installing dependencies..."
                 npm install --production
-                '''
+                """
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                sh '''
+                sh """
                 echo "🐳 Building Docker image..."
-                docker build -t $DOCKER_IMAGE:latest .
-                '''
+                docker build --no-cache -t $DOCKER_IMAGE:latest .
+                """
             }
         }
 
         stage('Stop & Remove Old Container') {
             steps {
-                sh '''
+                sh """
                 echo "🛑 Stopping old container..."
                 docker stop $CONTAINER_NAME || true
                 docker rm $CONTAINER_NAME || true
-                '''
+                """
             }
         }
 
@@ -57,8 +57,8 @@ pipeline {
                 withCredentials([
                     file(credentialsId: 'rankraze-admin-nextjs-env-backend', variable: 'ENV_FILE')
                 ]) {
-                    sh '''
-                    echo "🚀 Running new container with persistent storage..."
+                    sh """
+                    echo "🚀 Running new container..."
 
                     docker run -d \
                         --name $CONTAINER_NAME \
@@ -68,9 +68,9 @@ pipeline {
                         --env NODE_ENV=$NODE_ENV \
                         --env API_BASE_URL=$API_BASE_URL \
                         --env LOG_LEVEL=$LOG_LEVEL \
-                        --env-file $ENV_FILE \
+                        --env-file "$ENV_FILE" \
                         $DOCKER_IMAGE:latest
-                    '''
+                    """
                 }
             }
         }
@@ -79,8 +79,8 @@ pipeline {
 
     post {
         success {
-            echo "🎉 Rankraze backend deployed successfully!"
-            echo "API running on port ${APP_PORT}"
+            echo "🎉 Rankraze Admin Panel deployed successfully!"
+            echo "Running on port ${APP_PORT}"
         }
         failure {
             echo "❌ Deployment failed. Check logs above."
