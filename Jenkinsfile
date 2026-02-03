@@ -27,7 +27,6 @@ pipeline {
         stage('Install Dependencies') {
             steps {
                 sh """
-                echo "📦 Installing dependencies..."
                 npm install --production
                 """
             }
@@ -36,42 +35,33 @@ pipeline {
         stage('Build Docker Image') {
             steps {
                 sh """
-                echo "🐳 Building Docker image..."
                 docker build --no-cache -t $DOCKER_IMAGE:latest .
                 """
             }
         }
 
-        stage('Stop & Remove Old Container') {
+        stage('Stop Old Container') {
             steps {
                 sh """
-                echo "🛑 Stopping old container..."
                 docker stop $CONTAINER_NAME || true
                 docker rm $CONTAINER_NAME || true
                 """
             }
         }
 
-        stage('Run New Container (with Volume + .env)') {
+        stage('Run New Container') {
             steps {
-                withCredentials([
-                    file(credentialsId: 'rankraze-admin-nextjs-env-backend', variable: 'ENV_FILE')
-                ]) {
-                    sh """
-                    echo "🚀 Running new container..."
-
-                    docker run -d \
-                        --name $CONTAINER_NAME \
-                        --restart always \
-                        -p $APP_PORT:$APP_PORT \
-                        -v $HOST_UPLOAD_DIR:$CONTAINER_UPLOAD_DIR \
-                        --env NODE_ENV=$NODE_ENV \
-                        --env API_BASE_URL=$API_BASE_URL \
-                        --env LOG_LEVEL=$LOG_LEVEL \
-                        --env-file "$ENV_FILE" \
-                        $DOCKER_IMAGE:latest
-                    """
-                }
+                sh """
+                docker run -d \
+                    --name $CONTAINER_NAME \
+                    --restart always \
+                    -p $APP_PORT:$APP_PORT \
+                    -v $HOST_UPLOAD_DIR:$CONTAINER_UPLOAD_DIR \
+                    -e NODE_ENV=$NODE_ENV \
+                    -e API_BASE_URL=$API_BASE_URL \
+                    -e LOG_LEVEL=$LOG_LEVEL \
+                    $DOCKER_IMAGE:latest
+                """
             }
         }
 
@@ -79,11 +69,10 @@ pipeline {
 
     post {
         success {
-            echo "🎉 Rankraze Admin Panel deployed successfully!"
-            echo "Running on port ${APP_PORT}"
+            echo "✅ Admin panel deployed successfully on port ${APP_PORT}"
         }
         failure {
-            echo "❌ Deployment failed. Check logs above."
+            echo "❌ Deployment failed"
         }
     }
 }
