@@ -11,6 +11,7 @@ pipeline {
 
         NODE_ENV     = "production"
         API_BASE_URL = "https://api.rankraze.com"
+        NEXT_PUBLIC_API_URL = "https://api.rankraze.com"
         LOG_LEVEL    = "info"
     }
 
@@ -35,7 +36,9 @@ pipeline {
         stage('Build Docker Image') {
             steps {
                 sh """
-                docker build --no-cache -t $DOCKER_IMAGE:latest .
+                docker build --no-cache \
+                    --build-arg NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+                    -t $DOCKER_IMAGE:latest .
                 """
             }
         }
@@ -55,10 +58,11 @@ pipeline {
                 docker run -d \
                     --name $CONTAINER_NAME \
                     --restart always \
-                    -p $APP_PORT:$APP_PORT \
+                    -p $APP_PORT:3003 \
                     -v $HOST_UPLOAD_DIR:$CONTAINER_UPLOAD_DIR \
                     -e NODE_ENV=$NODE_ENV \
                     -e API_BASE_URL=$API_BASE_URL \
+                    -e NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
                     -e LOG_LEVEL=$LOG_LEVEL \
                     $DOCKER_IMAGE:latest
                 """

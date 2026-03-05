@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import RichTextEditor from "../../components/RichTextEditor";
 import { Upload, X, Plus, Info } from "lucide-react";
+import { api } from "@/lib/api";
 
 const CATEGORIES = [
   "Digital Marketing",
@@ -24,13 +25,13 @@ interface Blog {
   category: string;
   status: string;
   createdAt: string;
-  image?: string;
+  images?: string;
   metaTitle: string;
   content?: string;
   metaDesc?: string;
   tags?: string[];
   keywords?: string[];
-  focusKeywords?: string[];
+  focusKeyword?: string[];
 }
 
 
@@ -59,7 +60,7 @@ export default function BlogsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [message, setMessage] = useState({ type: "", text: "" });
 
-
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -72,12 +73,9 @@ export default function BlogsPage() {
 
   const fetchBlogs = async () => {
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/api/blogs`);
-      if (response.ok) {
-        const data = await response.json();
-        const blogsData = Array.isArray(data) ? data : (data.blogs || []);
-        setBlogs(blogsData);
-      }
+      const data = await api.get("/blogs");
+      const blogsData = Array.isArray(data) ? data : (data.blogs || []);
+      setBlogs(blogsData);
     } catch (error) {
       console.error("Failed to fetch blogs", error);
     } finally {
@@ -85,9 +83,9 @@ export default function BlogsPage() {
     }
   };
 
-  useState(() => {
+  useEffect(() => {
     fetchBlogs();
-  });
+  }, []);
 
 
   const handleAddTag = (type: "tags" | "keywords" | "focusKeywords") => {
@@ -96,14 +94,14 @@ export default function BlogsPage() {
     const inputSetter = type === "tags" ? setTagInput : type === "keywords" ? setKeywordInput : setFocusKeywordInput;
 
     if (value.trim()) {
-      setter((prev) => [...prev, value.trim()]);
+      setter((prev: string[]) => [...prev, value.trim()]);
       inputSetter("");
     }
   };
 
   const handleRemoveTag = (type: "tags" | "keywords" | "focusKeywords", index: number) => {
     const setter = type === "tags" ? setTags : type === "keywords" ? setKeywords : setFocusKeywords;
-    setter((prev) => prev.filter((_, i) => i !== index));
+    setter((prev: string[]) => prev.filter((_, i) => i !== index));
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -134,8 +132,8 @@ export default function BlogsPage() {
     setContent(blog.content || "");
     setTags(blog.tags || []);
     setKeywords(blog.keywords || []);
-    setFocusKeywords(blog.focusKeywords || []);
-    setImagePreview(blog.image ? `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}${blog.image}` : null);
+    setFocusKeywords(blog.focusKeyword || []);
+    setImagePreview(blog.images ? `${API_BASE_URL}${blog.images}` : null);
     setImage(null); // Reset file input
     
     // Scroll to top
@@ -160,7 +158,6 @@ export default function BlogsPage() {
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
-
     e.preventDefault();
     setLoading(true);
     setMessage({ type: "", text: "" });
@@ -182,30 +179,18 @@ export default function BlogsPage() {
         data.append("image", image);
       }
 
+      const endpoint = editingId ? `/blogs/${editingId}` : "/blogs";
+      const result = await (editingId ? api.put(endpoint, data) : api.post(endpoint, data));
 
-
-      const url = editingId 
-        ? `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/api/blogs/${editingId}`
-        : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/api/blogs`;
-
-      const response = await fetch(url, {
-        method: editingId ? "PUT" : "POST",
-        body: data,
-      });
-
-      const result = await response.json();
-
-      if (response.ok) {
+      if (result.success || result.blog || result.data) {
         setMessage({ type: "success", text: `Blog ${editingId ? 'updated' : 'created'} successfully!` });
         if (!editingId) handleCancel(); // Reset form if creating
         fetchBlogs(); // Refresh list
-
-
       } else {
         setMessage({ type: "error", text: result.message || "Something went wrong" });
       }
-    } catch (error) {
-      setMessage({ type: "error", text: "Failed to connect to the server" });
+    } catch (error: any) {
+      setMessage({ type: "error", text: error.message || "Failed to connect to the server" });
     } finally {
       setLoading(false);
     }
