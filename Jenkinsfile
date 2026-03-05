@@ -20,7 +20,7 @@ pipeline {
         stage('Checkout Code') {
             steps {
                 git branch: 'dev',
-                    credentialsId: 'learnfella-credentials',
+                    credentialsId: 'github-creds',
                     url: 'https://github.com/Rajachellan/Rankraze-Admin-Panel.git'
             }
         }
