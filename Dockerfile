@@ -5,8 +5,8 @@ WORKDIR /app
 # Copy both files (lock file included)
 COPY package.json package-lock.json ./
 
-# Install exact versions from package-lock.json
-RUN npm ci
+# Install dependencies with legacy peer deps support
+RUN npm install --legacy-peer-deps
 
 # Copy rest of the code
 COPY . .

@@ -28,7 +28,7 @@ pipeline {
         stage('Install Dependencies') {
             steps {
                 sh """
-                npm install --production
+                npm install --omit=dev --legacy-peer-deps
                 """
             }
         }
