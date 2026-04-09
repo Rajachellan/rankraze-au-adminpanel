@@ -93,7 +93,7 @@ const Toolbar = ({ editor }: { editor: Editor | null }) => {
         e.preventDefault();
         onClick();
       }}
-      className={`p-1.5 rounded-md transition-colors ${
+      className={`p-1 rounded-md transition-colors ${
         isActive
           ? "bg-indigo-100 text-indigo-700"
           : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
@@ -105,7 +105,7 @@ const Toolbar = ({ editor }: { editor: Editor | null }) => {
   );
 
   return (
-    <div className="border-b border-gray-200 p-2 flex flex-wrap gap-1 bg-gray-50 rounded-t-lg">
+    <div className="border-b border-gray-200 p-1 flex flex-wrap gap-1 bg-gray-50 rounded-t-lg">
       <div className="flex items-center gap-1 border-r border-gray-300 pr-2 mr-1">
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
@@ -326,7 +326,7 @@ export default function RichTextEditor({
       editorProps: {
         attributes: {
           class:
-            "prose prose-sm sm:prose-base lg:prose-lg xl:prose-2xl m-5 focus:outline-none min-h-[300px] text-gray-900 prose-slate",
+            "prose prose-sm focus:outline-none min-h-[200px] text-gray-900 prose-slate m-2",
         },
       },
       onUpdate({ editor }) {
@@ -345,7 +345,7 @@ export default function RichTextEditor({
   return (
     <div className="border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden flex flex-col">
       <Toolbar editor={editor} />
-      <div className="flex-1 overflow-y-auto max-h-[600px] cursor-text bg-white">
+      <div className="flex-1 overflow-y-auto max-h-[450px] cursor-text bg-white">
          <EditorContent editor={editor} />
       </div>
     </div>

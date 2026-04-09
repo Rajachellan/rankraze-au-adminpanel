@@ -2,7 +2,9 @@ const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://api.rankraze.com") 
 
 export const api = {
     async get(endpoint: string) {
-        const response = await fetch(`${API_URL}${endpoint}`);
+        const url = `${API_URL}${endpoint}`;
+        console.log(`🌐 API Request [GET]: ${url}`);
+        const response = await fetch(url);
         return this.handleResponse(response);
     },
 

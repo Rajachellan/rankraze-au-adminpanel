@@ -32,121 +32,144 @@ export default function Sidebar() {
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="md:hidden fixed top-4 left-4 z-50 bg-white p-2 rounded shadow"
+        className="md:hidden fixed top-4 left-4 z-50 bg-white p-2 rounded-lg shadow-lg border border-gray-100"
       >
-        <Menu size={24} />
+        <Menu size={24} className="text-gray-900" />
       </button>
       {isOpen && (
         <div
           onClick={closeSidebar}
-          className="fixed inset-0 bg-black/50 z-40 md:hidden"
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 md:hidden transition-opacity"
         />
       )}
       <aside
-        className={`fixed md:static top-0 left-0 z-50 h-screen w-64 bg-white shadow-lg flex flex-col
-        transform transition-transform duration-300
+        className={`fixed md:static top-0 left-0 z-50 h-screen w-64 bg-white border-r border-gray-100 flex flex-col
+        transform transition-all duration-300 ease-in-out shadow-xl md:shadow-none
         ${isOpen ? "translate-x-0" : "-translate-x-full"}
         md:translate-x-0`}
       >
-        <div className="p-6 font-bold text-2xl border-b flex justify-between items-center bg-blue-950 text-gray-300">
-          Admin Panel
+        <div className="p-6 font-bold text-2xl border-b border-gray-100 flex justify-between items-center bg-slate-900 text-white">
+          <div className="flex items-center gap-2">
+            <span className="bg-blue-600 p-1.5 rounded-lg">
+              <LayoutGrid size={20} className="text-white" />
+            </span>
+            <span className="tracking-tight">Admin<span className="text-blue-400">Pro</span></span>
+          </div>
           <button
             onClick={closeSidebar}
-            className="md:hidden"
+            className="md:hidden text-white/70 hover:text-white"
           >
             <X size={22} />
           </button>
         </div>
-        <nav className="flex flex-col flex-1 p-4 space-y-2 text-gray-900 ">
-          <Link href="/admin" onClick={closeSidebar} className="flex items-center gap-2 p-2 rounded hover:bg-gray-100 hover:text-black">
-            <LayoutDashboard size={22} /> Dashboard
+        
+        <nav className="flex flex-col flex-1 p-4 space-y-1 text-gray-600 overflow-y-auto custom-scrollbar">
+          <Link 
+            href="/admin" 
+            onClick={closeSidebar} 
+            className="flex items-center gap-3 p-3 rounded-xl hover:bg-blue-50 hover:text-blue-700 transition-all duration-200 group"
+          >
+            <LayoutDashboard size={20} className="group-hover:text-blue-600" /> 
+            <span className="font-medium">Dashboard</span>
           </Link>
 
-          <Link href="/admin/blogs" onClick={closeSidebar} className="flex items-center gap-2 p-2 rounded hover:bg-gray-100 hover:text-black">
-            <Grid3x2 size={22} /> Blogs
+          <Link 
+            href="/admin/blogs" 
+            onClick={closeSidebar} 
+            className="flex items-center gap-3 p-3 rounded-xl hover:bg-blue-50 hover:text-blue-700 transition-all duration-200 group"
+          >
+            <Grid3x2 size={20} className="group-hover:text-blue-600" /> 
+            <span className="font-medium">Blogs</span>
           </Link>
+
           <div>
             <button
               onClick={() => setOpenPortfolio(!openPortfolio)}
-              className="w-full flex items-center p-2 rounded hover:bg-gray-100 hover:text-black"
+              className="w-full flex items-center p-3 rounded-xl hover:bg-blue-50 hover:text-blue-700 transition-all duration-200 group"
             >
-              <div className="flex items-center gap-2">
-                <LayoutGrid size={22} /> Portfolio
+              <div className="flex items-center gap-3">
+                <LayoutGrid size={20} className="group-hover:text-blue-600" /> 
+                <span className="font-medium">Portfolio</span>
               </div>
               <ChevronDown
-                size={18}
-                className={`ml-auto transition-transform ${openPortfolio ? "rotate-180" : ""}`}
+                size={16}
+                className={`ml-auto transition-transform duration-200 ${openPortfolio ? "rotate-180" : ""}`}
               />
             </button>
 
-            <div className={`${openPortfolio ? "block" : "hidden"} ml-4`}>
-              <Link onClick={closeSidebar} href="/admin/portfolio/website-portfolio" className="flex gap-2 p-2 text-sm rounded hover:bg-gray-100 hover:text-black">
-                <Globe size={18} /> Website Portfolio
+            <div className={`${openPortfolio ? "max-h-40 opacity-100" : "max-h-0 opacity-0"} overflow-hidden transition-all duration-300 ml-4 space-y-1`}>
+              <Link onClick={closeSidebar} href="/admin/portfolio/website-portfolio" className="flex gap-3 p-2.5 text-sm rounded-lg hover:bg-gray-50 hover:text-blue-600 transition-colors">
+                <Globe size={16} /> Website Portfolio
               </Link>
-              <Link onClick={closeSidebar} href="/admin/portfolio/social-media-marketing-portfolio" className="flex gap-2 p-2 text-sm rounded hover:bg-gray-100 hover:text-black">
-                <Instagram size={18} /> Social Media Marketing
+              <Link onClick={closeSidebar} href="/admin/portfolio/social-media-marketing-portfolio" className="flex gap-3 p-2.5 text-sm rounded-lg hover:bg-gray-50 hover:text-blue-600 transition-colors">
+                <Instagram size={16} /> Social Media Marketing
               </Link>
             </div>
           </div>
+
           <div>
             <button
               onClick={() => setOpenCase(!openCase)}
-              className="w-full flex items-center p-2 rounded hover:bg-gray-100 hover:text-black"
+              className="w-full flex items-center p-3 rounded-xl hover:bg-blue-50 hover:text-blue-700 transition-all duration-200 group"
             >
-              <div className="flex items-center gap-2">
-                <NotebookPen size={22} /> Case Study & Activity
+              <div className="flex items-center gap-3">
+                <NotebookPen size={20} className="group-hover:text-blue-600" /> 
+                <span className="font-medium">Case Study</span>
               </div>
               <ChevronDown
-                size={18}
-                className={`ml-auto transition-transform ${openCase ? "rotate-180" : ""}`}
+                size={16}
+                className={`ml-auto transition-transform duration-200 ${openCase ? "rotate-180" : ""}`}
               />
             </button>
 
-            <div className={`${openCase ? "block" : "hidden"} ml-4`}>
-              <Link onClick={closeSidebar} href="/admin/casestudy&activity/casestudies" className="flex gap-2 p-2 text-sm rounded hover:bg-gray-100 hover:text-black">
-                <Newspaper size={18} /> Case Studies
+            <div className={`${openCase ? "max-h-40 opacity-100" : "max-h-0 opacity-0"} overflow-hidden transition-all duration-300 ml-4 space-y-1`}>
+              <Link onClick={closeSidebar} href="/admin/casestudy&activity/casestudies" className="flex gap-3 p-2.5 text-sm rounded-lg hover:bg-gray-50 hover:text-blue-600 transition-colors">
+                <Newspaper size={16} /> Case Studies
               </Link>
-              <Link onClick={closeSidebar} href="/admin/casestudy&activity/csr-activities" className="flex gap-2 p-2 text-sm rounded hover:bg-gray-100 hover:text-black">
-                <SquareActivity size={18} /> CSR Activities
+              <Link onClick={closeSidebar} href="/admin/casestudy&activity/csr-activities" className="flex gap-3 p-2.5 text-sm rounded-lg hover:bg-gray-50 hover:text-blue-600 transition-colors">
+                <SquareActivity size={16} /> CSR Activities
               </Link>
             </div>
           </div>
+
           <div>
             <button
               onClick={() => setOpenport(!openPort)}
-              className="w-full flex items-center p-2 rounded hover:bg-gray-100 hover:text-black"
+              className="w-full flex items-center p-3 rounded-xl hover:bg-blue-50 hover:text-blue-700 transition-all duration-200 group"
             >
-              <div className="flex items-center gap-2">
-                <MoreHorizontal size={22} /> Others
+              <div className="flex items-center gap-3">
+                <MoreHorizontal size={20} className="group-hover:text-blue-600" /> 
+                <span className="font-medium">Others</span>
               </div>
               <ChevronDown
-                size={18}
-                className={`ml-auto transition-transform ${openPort ? "rotate-180" : ""}`}
+                size={16}
+                className={`ml-auto transition-transform duration-200 ${openPort ? "rotate-180" : ""}`}
               />
             </button>
 
-            <div className={`${openPort ? "block" : "hidden"} ml-4`}>
-              <Link onClick={closeSidebar} href="/admin/careers" className="flex gap-2 p-2 text-sm rounded hover:bg-gray-100 hover:text-black">
-                <Briefcase size={18} /> Careers
+            <div className={`${openPort ? "max-h-60 opacity-100" : "max-h-0 opacity-0"} overflow-hidden transition-all duration-300 ml-4 space-y-1`}>
+              <Link onClick={closeSidebar} href="/admin/careers" className="flex gap-3 p-2.5 text-sm rounded-lg hover:bg-gray-50 hover:text-blue-600 transition-colors">
+                <Briefcase size={16} /> Careers
               </Link>
-              <Link onClick={closeSidebar} href="/admin/internship" className="flex gap-2 p-2 text-sm rounded hover:bg-gray-100 hover:text-black">
-                <GraduationCap size={18} /> Internship
+              <Link onClick={closeSidebar} href="/admin/internship" className="flex gap-3 p-2.5 text-sm rounded-lg hover:bg-gray-50 hover:text-blue-600 transition-colors">
+                <GraduationCap size={16} /> Internship
               </Link>
-              <Link onClick={closeSidebar} href="/admin/contact-us" className="flex gap-2 p-2 text-sm rounded hover:bg-gray-100 hover:text-black">
-                <Phone size={18} /> Contact Us
+              <Link onClick={closeSidebar} href="/admin/contact-us" className="flex gap-3 p-2.5 text-sm rounded-lg hover:bg-gray-50 hover:text-blue-600 transition-colors">
+                <Phone size={16} /> Contact Us
               </Link>
             </div>
           </div>
-          <div className="mt-auto">
+          
+          <div className="pt-4 mt-auto">
             <button
               onClick={() => {
                 document.cookie =
                   "admin-auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
                 window.location.href = "/login";
               }}
-              className="w-full flex items-center gap-2 bg-red-600 border-1 border-gray-300 text-white px-3 py-2 rounded hover:bg-red-800"
+              className="w-full flex items-center justify-center gap-3 bg-red-50 text-red-600 p-3 rounded-xl hover:bg-red-100 hover:shadow-sm transition-all duration-200 font-semibold border border-red-100"
             >
-              <LogOutIcon size={20} />
+              <LogOutIcon size={18} />
               Logout
             </button>
           </div>

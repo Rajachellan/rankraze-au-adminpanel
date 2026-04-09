@@ -34,8 +34,6 @@ interface Blog {
   focusKeyword?: string[];
 }
 
-
-
 export default function BlogsPage() {
   const [formData, setFormData] = useState({
     title: "",
@@ -59,6 +57,34 @@ export default function BlogsPage() {
   const [fetching, setFetching] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [message, setMessage] = useState({ type: "", text: "" });
+  const [activeTab, setActiveTab] = useState<"edit" | "preview">("edit");
+
+  const TEMPLATES = {
+    standard: {
+      name: "Standard Blog",
+      content: `<h2 class="text-2xl font-bold mb-4">Introduction</h2><p class="mb-6">Start with a hook that grabs the reader's attention and explains why this topic matters today...</p><h2 class="text-2xl font-bold mb-4">The Core Insight</h2><p class="mb-6">Deep dive into your main topic here. Use images to break up text and bold important keywords.</p><h2 class="text-2xl font-bold mb-4">Conclusion</h2><p class="mb-6">Summarize your findings and add a clear Call to Action (CTA) for the reader.</p>`
+    },
+    listicle: {
+      name: "Listicle (Top 5)",
+      content: `<p class="mb-6">In this post, we'll look at the top 5 ways to improve your strategy and achieve better results...</p><h2 class="text-2xl font-bold mb-4">1. Focus on Quality Content</h2><p class="mb-6">Quality always beats quantity in the long run. Focus on value...</p><h2 class="text-2xl font-bold mb-4">2. Consistency is Key</h2><p class="mb-6">Set a schedule and stick to it to build trust with your audience.</p><h2 class="text-2xl font-bold mb-4">3. Analyze Your Data</h2><p class="mb-6">Use analytics to understand what works and what doesn't.</p><h2 class="text-2xl font-bold mb-4">Conclusion</h2><p class="mb-6">Which one of these strategies will you try first?</p>`
+    },
+    caseStudy: {
+      name: "Case Study",
+      content: `<h2 class="text-2xl font-bold mb-4">The Client</h2><p class="mb-6">Background of the client, their industry, and their initial market position.</p><h2 class="text-2xl font-bold mb-4">The Challenge</h2><p class="mb-6">What specific problem were they trying to solve? Describe the pain points.</p><h2 class="text-2xl font-bold mb-4">Our Solution</h2><p class="mb-6">A step-by-step breakdown of how we helped them achieve their goals.</p><h2 class="text-2xl font-bold mb-4">Results & ROI</h2><p class="mb-6">The measurable impact of our work. Include percentages, growth metrics, and customer satisfaction.</p>`
+    },
+    faq: {
+      name: "FAQ Guide",
+      content: `<h2 class="text-2xl font-bold mb-4">Frequently Asked Questions</h2><h3 class="text-xl font-bold mb-2">What is [Subject]?</h3><p class="mb-6">A clear, concise definition of the subject at hand.</p><h3 class="text-xl font-bold mb-2">How does it work?</h3><p class="mb-6">A step-by-step explanation of the process or product.</p><h3 class="text-xl font-bold mb-2">Why choose our services?</h3><p class="mb-6">Explain your unique value proposition and advantages.</p>`
+    }
+  };
+
+  const applyTemplate = (templateHtml: string) => {
+    if (content.trim() && content !== "<p></p>") {
+      if (!window.confirm("This will replace your current content. Continue?")) return;
+    }
+    setContent(templateHtml);
+    setActiveTab("edit");
+  };
 
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
@@ -86,7 +112,6 @@ export default function BlogsPage() {
   useEffect(() => {
     fetchBlogs();
   }, []);
-
 
   const handleAddTag = (type: "tags" | "keywords" | "focusKeywords") => {
     const value = type === "tags" ? tagInput : type === "keywords" ? keywordInput : focusKeywordInput;
@@ -134,9 +159,8 @@ export default function BlogsPage() {
     setKeywords(blog.keywords || []);
     setFocusKeywords(blog.focusKeyword || []);
     setImagePreview(blog.images ? `${API_BASE_URL}${blog.images}` : null);
-    setImage(null); // Reset file input
-    
-    // Scroll to top
+    setImage(null);
+    setActiveTab("edit");
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -155,6 +179,7 @@ export default function BlogsPage() {
     setFocusKeywords([]);
     setImagePreview(null);
     setImage(null);
+    setActiveTab("edit");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -184,8 +209,8 @@ export default function BlogsPage() {
 
       if (result.success || result.blog || result.data) {
         setMessage({ type: "success", text: `Blog ${editingId ? 'updated' : 'created'} successfully!` });
-        if (!editingId) handleCancel(); // Reset form if creating
-        fetchBlogs(); // Refresh list
+        if (!editingId) handleCancel();
+        fetchBlogs();
       } else {
         setMessage({ type: "error", text: result.message || "Something went wrong" });
       }
@@ -217,8 +242,6 @@ export default function BlogsPage() {
           >
             {loading ? "Saving..." : (editingId ? "Update Blog" : "Publish Blog")}
           </button>
-
-
         </div>
       </div>
 
@@ -230,34 +253,101 @@ export default function BlogsPage() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
-          {/* Main Content Card */}
-          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-6">
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">Blog Title</label>
-              <input
-                type="text"
-                name="title"
-                value={formData.title}
-                onChange={handleInputChange}
-                placeholder="Enter a catchy title..."
-                className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all text-lg font-medium text-gray-900"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">Content</label>
-              <div className="prose prose-sm max-w-none">
-                <RichTextEditor
-                  value={content}
-                  onChange={setContent}
-                />
-              </div>
-            </div>
+        <div className="lg:col-span-2 space-y-6">
+          {/* Templates Selection */}
+          <div className="bg-blue-50/50 border border-blue-100 p-4 rounded-xl">
+             <div className="flex items-center gap-2 mb-3">
+                <Plus className="w-4 h-4 text-blue-600" />
+                <span className="text-xs font-bold text-blue-800 uppercase tracking-wider">Quick Templates</span>
+             </div>
+             <div className="flex flex-wrap gap-2">
+                {Object.entries(TEMPLATES).map(([key, template]) => (
+                  <button
+                    key={key}
+                    onClick={() => applyTemplate(template.content)}
+                    className="px-4 py-2 bg-white border border-blue-200 text-blue-700 text-xs font-bold rounded-lg hover:bg-blue-600 hover:text-white hover:border-blue-600 transition-all shadow-sm"
+                  >
+                    {template.name}
+                  </button>
+                ))}
+             </div>
           </div>
 
-          {/* SEO Metadata Card */}
+          <div className="flex gap-1 p-1 bg-gray-100 rounded-xl w-fit">
+            <button
+              onClick={() => setActiveTab("edit")}
+              className={`px-6 py-2 text-sm font-bold rounded-lg transition-all ${activeTab === "edit" ? "bg-white text-blue-600 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
+            >
+              Edit Content
+            </button>
+            <button
+              onClick={() => setActiveTab("preview")}
+              className={`px-6 py-2 text-sm font-bold rounded-lg transition-all ${activeTab === "preview" ? "bg-white text-blue-600 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
+            >
+              Live Preview
+            </button>
+          </div>
+
+          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 min-h-[500px]">
+            {activeTab === "edit" ? (
+              <div className="space-y-6">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Blog Title</label>
+                  <input
+                    type="text"
+                    name="title"
+                    value={formData.title}
+                    onChange={handleInputChange}
+                    placeholder="Enter a catchy title..."
+                    className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all text-lg font-medium text-gray-900"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Content</label>
+                  <RichTextEditor
+                    value={content}
+                    onChange={setContent}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="animate-fadeIn">
+                <div className="mb-6 space-y-4">
+                   <div className="flex items-center gap-2">
+                      <span className="px-3 py-1 bg-blue-50 text-blue-600 text-xs font-bold rounded-full uppercase tracking-wider border border-blue-100">
+                        {formData.category}
+                      </span>
+                      <span className="text-gray-300">•</span>
+                      <span className="text-xs text-gray-400 font-medium lowercase">
+                        {formData.status}
+                      </span>
+                   </div>
+                   <h1 className="text-4xl font-extrabold text-gray-900 leading-tight">
+                     {formData.title || "Blog Title Preview"}
+                   </h1>
+                </div>
+
+                {imagePreview && (
+                  <div className="relative h-64 w-full rounded-2xl overflow-hidden mb-8 shadow-sm">
+                    <img src={imagePreview} alt="Blog Cover" className="w-full h-full object-cover" />
+                  </div>
+                )}
+
+                <article 
+                  className="prose prose-slate prose-lg max-w-none 
+                  prose-headings:text-gray-900 prose-headings:font-extrabold
+                  prose-p:text-gray-600 prose-p:leading-relaxed
+                  prose-a:text-blue-600 prose-a:font-bold prose-a:no-underline hover:prose-a:underline
+                  prose-img:rounded-2xl prose-img:shadow-lg
+                  prose-blockquote:border-l-4 prose-blockquote:border-blue-500 prose-blockquote:bg-blue-50 prose-blockquote:p-4 prose-blockquote:rounded-r-xl prose-blockquote:text-blue-800 prose-blockquote:italic"
+                  dangerouslySetInnerHTML={{ __html: content || "<p class='text-gray-400 italic'>No content written yet...</p>" }}
+                />
+              </div>
+            )}
+          </div>
+
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-6">
             <h2 className="text-lg font-bold text-gray-800 border-b pb-3">SEO Configuration</h2>
             
@@ -320,9 +410,7 @@ export default function BlogsPage() {
           </div>
         </div>
 
-        {/* Sidebar Settings */}
         <div className="space-y-8">
-          {/* Publishing Info */}
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-6">
             <h2 className="text-lg font-bold text-gray-800 border-b pb-3">Publishing</h2>
             
@@ -358,7 +446,6 @@ export default function BlogsPage() {
             </div>
           </div>
 
-          {/* Featured Image */}
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
             <h2 className="text-lg font-bold text-gray-800 border-b pb-3">Featured Image</h2>
             
@@ -400,7 +487,6 @@ export default function BlogsPage() {
         </div>
       </div>
 
-      {/* Blog List Section */}
       <div className="mt-12 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="p-6 border-b border-gray-100 flex justify-between items-center">
            <h2 className="text-xl font-extrabold text-gray-900">All Blogs</h2>
@@ -448,7 +534,6 @@ export default function BlogsPage() {
                       {new Date(blog.createdAt).toLocaleDateString()}
                     </td>
                     <td className="px-6 py-4 text-right">
-
                        <button 
                          onClick={() => handleEdit(blog)}
                          className="text-blue-600 hover:text-blue-800 font-medium text-sm"
@@ -456,7 +541,6 @@ export default function BlogsPage() {
                          Edit
                        </button>
                     </td>
-
                   </tr>
                 ))}
               </tbody>
