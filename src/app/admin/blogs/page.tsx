@@ -132,8 +132,9 @@ export default function BlogsPage() {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.type !== "image/webp") {
-        setMessage({ type: "error", text: "Only WebP images are allowed" });
+      const allowedTypes = ["image/webp", "image/jpeg", "image/jpg", "image/png"];
+      if (!allowedTypes.includes(file.type)) {
+        setMessage({ type: "error", text: "Only WebP, JPEG, and PNG images are allowed" });
         return;
       }
       setImage(file);
@@ -158,7 +159,8 @@ export default function BlogsPage() {
     setTags(blog.tags || []);
     setKeywords(blog.keywords || []);
     setFocusKeywords(blog.focusKeyword || []);
-    setImagePreview(blog.images ? `${API_BASE_URL}${blog.images}` : null);
+    const imgUrl = blog.images;
+    setImagePreview(imgUrl ? (imgUrl.startsWith('http') ? imgUrl : `${API_BASE_URL}${imgUrl}`) : null);
     setImage(null);
     setActiveTab("edit");
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -463,7 +465,7 @@ export default function BlogsPage() {
               ) : (
                 <>
                   <Upload className="w-10 h-10 text-gray-300 mb-2" />
-                  <p className="text-xs text-gray-500 font-medium">Upload WebP image</p>
+                  <p className="text-xs text-gray-500 font-medium">Upload image (WebP, JPEG, PNG)</p>
                   <p className="text-[10px] text-gray-400 mt-1">Recommended size 1200x630</p>
                 </>
               )}
@@ -472,7 +474,7 @@ export default function BlogsPage() {
               type="file"
               ref={fileInputRef}
               onChange={handleImageChange}
-              accept="image/webp"
+              accept="image/webp,image/jpeg,image/png"
               className="hidden"
             />
             {image && (
