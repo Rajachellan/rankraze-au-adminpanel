@@ -1,8 +1,9 @@
 "use client";
 
 import { useEditor, EditorContent, Editor } from "@tiptap/react";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import StarterKit from "@tiptap/starter-kit";
+import { api } from "@/lib/api";
 import Underline from "@tiptap/extension-underline";
 import TextAlign from "@tiptap/extension-text-align";
 import Image from "@tiptap/extension-image";
@@ -46,6 +47,9 @@ import {
 const Toolbar = ({ editor }: { editor: Editor | null }) => {
   if (!editor) return null;
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
   const setLink = () => {
     const previousUrl = editor.getAttributes("link").href;
     const url = window.prompt("URL", previousUrl);
@@ -59,9 +63,38 @@ const Toolbar = ({ editor }: { editor: Editor | null }) => {
   };
 
   const addImage = () => {
-    const url = window.prompt("Enter image URL");
-    if (url) {
-      editor.chain().focus().setImage({ src: url }).run();
+    const choice = window.confirm("Click OK to upload an image, or Cancel to enter a URL.");
+    if (choice) {
+      fileInputRef.current?.click();
+    } else {
+      const url = window.prompt("Enter image URL");
+      if (url) {
+        editor.chain().focus().setImage({ src: url }).run();
+      }
+    }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+
+      const result = await api.post("/blogs/upload", formData);
+      if (result.success && result.url) {
+        editor.chain().focus().setImage({ src: result.url }).run();
+      } else {
+        alert("Failed to upload image");
+      }
+    } catch (error: any) {
+      console.error("Upload error:", error);
+      alert(error.message || "Failed to upload image");
+    } finally {
+      setUploading(false);
+      if (e.target) e.target.value = "";
     }
   };
 
@@ -236,9 +269,16 @@ const Toolbar = ({ editor }: { editor: Editor | null }) => {
         >
           <Unlink className="w-4 h-4" />
         </ToolbarButton>
-        <ToolbarButton onClick={addImage} title="Image">
-          <ImageIcon className="w-4 h-4" />
+        <ToolbarButton onClick={addImage} title={uploading ? "Uploading..." : "Image"}>
+          <ImageIcon className={`w-4 h-4 ${uploading ? 'animate-pulse text-blue-500' : ''}`} />
         </ToolbarButton>
+        <input 
+          type="file" 
+          ref={fileInputRef} 
+          className="hidden" 
+          accept="image/*" 
+          onChange={handleFileChange} 
+        />
         <ToolbarButton onClick={insertTable} title="Insert Table">
           <TableIcon className="w-4 h-4" />
         </ToolbarButton>
