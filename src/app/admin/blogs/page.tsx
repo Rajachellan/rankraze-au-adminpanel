@@ -59,6 +59,13 @@ export default function BlogsPage() {
   const [message, setMessage] = useState({ type: "", text: "" });
   const [activeTab, setActiveTab] = useState<"edit" | "preview">("edit");
 
+  // Search & Pagination States
+  const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalBlogsCount, setTotalBlogsCount] = useState(0);
+  const blogsPerPage = 10;
+
   const TEMPLATES = {
     standard: {
       name: "Standard Blog",
@@ -97,11 +104,14 @@ export default function BlogsPage() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const fetchBlogs = async () => {
+  const fetchBlogs = async (page = 1, search = "") => {
+    setFetching(true);
     try {
-      const data = await api.get("/blogs");
+      const data = await api.get(`/blogs?page=${page}&limit=${blogsPerPage}&search=${search}`);
       const blogsData = Array.isArray(data) ? data : (data.blogs || []);
       setBlogs(blogsData);
+      setTotalPages(data.totalPages || 1);
+      setTotalBlogsCount(data.totalBlogs || 0);
     } catch (error) {
       console.error("Failed to fetch blogs", error);
     } finally {
@@ -110,8 +120,8 @@ export default function BlogsPage() {
   };
 
   useEffect(() => {
-    fetchBlogs();
-  }, []);
+    fetchBlogs(currentPage, searchQuery);
+  }, [currentPage, searchQuery]);
 
   const handleAddTag = (type: "tags" | "keywords" | "focusKeywords") => {
     const value = type === "tags" ? tagInput : type === "keywords" ? keywordInput : focusKeywordInput;
@@ -490,9 +500,37 @@ export default function BlogsPage() {
       </div>
 
       <div className="mt-12 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="p-6 border-b border-gray-100 flex justify-between items-center">
-           <h2 className="text-xl font-extrabold text-gray-900">All Blogs</h2>
-           <span className="text-sm text-gray-500">{blogs.length} entries</span>
+        <div className="p-6 border-b border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4">
+           <div>
+             <h2 className="text-xl font-extrabold text-gray-900">All Blogs</h2>
+             <span className="text-sm text-gray-500">{totalBlogsCount} entries total</span>
+           </div>
+           
+           <div className="relative w-full md:w-64">
+             <input
+               type="text"
+               value={searchQuery}
+               onChange={(e) => {
+                 setSearchQuery(e.target.value);
+                 setCurrentPage(1); // Reset to first page on search
+               }}
+               placeholder="Search blogs by title..."
+               className="w-full pl-10 pr-4 py-2 text-sm rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+             />
+             <svg
+               className="absolute left-3 top-2.5 h-4 w-4 text-gray-400"
+               fill="none"
+               stroke="currentColor"
+               viewBox="0 0 24 24"
+             >
+               <path
+                 strokeLinecap="round"
+                 strokeLinejoin="round"
+                 strokeWidth={2}
+                 d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+               />
+             </svg>
+           </div>
         </div>
         
         {fetching ? (
@@ -550,6 +588,43 @@ export default function BlogsPage() {
           </div>
         )}
       </div>
+
+      {/* Pagination Controls */}
+      {totalPages > 1 && (
+        <div className="mt-6 flex justify-center items-center gap-2">
+          <button
+            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+            disabled={currentPage === 1}
+            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            Previous
+          </button>
+          
+          <div className="flex gap-1 overflow-x-auto pb-1 max-w-[200px] sm:max-w-none">
+            {[...Array(totalPages)].map((_, i) => (
+              <button
+                key={i + 1}
+                onClick={() => setCurrentPage(i + 1)}
+                className={`flex-shrink-0 w-10 h-10 text-sm font-bold rounded-lg transition-all ${
+                  currentPage === i + 1 
+                  ? "bg-blue-600 text-white shadow-md scale-105" 
+                  : "bg-white text-gray-600 hover:bg-gray-50 border border-gray-200"
+                }`}
+              >
+                {i + 1}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+            disabled={currentPage === totalPages}
+            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            Next
+          </button>
+        </div>
+      )}
     </div>
   );
 }
