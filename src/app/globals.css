@@ -166,3 +166,149 @@ body {
     background: #cbd5e1;
   }
 }
+
+/* WEBSITE PORTFOLIO CSS STARTS */
+.portfolioheading{
+  display:flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.portfolioheading h1{
+  font-size: 22px;
+  margin: auto 0px;
+  font-family: "Poppins", sans-serif;
+  font-weight: bold;
+}
+.portfolioheadingbtn{
+  margin: auto 0px;
+  border: solid 1px transparent;
+  border-radius: 14px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  gap: 5px;
+  font-family: "Poppins", sans-serif;
+}
+.inputparent{
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.inputwebsiteport{
+  border-radius: 15px;
+  flex: 1;
+  border: solid 1px #667eea;
+  padding: 10px;
+  font-family: "Poppins", sans-serif;
+}
+
+.inputwebsiteport::placeholder{
+ font-family: "Poppins", sans-serif; 
+}
+.label{
+   margin-bottom: 0px;
+   font-family: "Poppins", sans-serif;
+}
+
+.inputimage{
+  margin:0px auto;
+  width: 90%;
+  height: auto;
+  object-fit: cover;
+}
+.fontfamily{
+  font-family: "Poppins", sans-serif;
+}
+#websiteportfolioform{
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.inputgrandparent{
+  display: flex;
+  gap: 15px;
+}
+.inputparent{
+  flex: 1;
+}
+table{
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 30px;
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0px 4px 20px rgba(0,0,0,0.08);
+}
+
+thead{
+  background: linear-gradient(90deg,#2563eb,#3b82f6);
+}
+
+th{
+  padding: 18px;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  border-bottom: 1px solid #e5e7eb;
+  
+}
+
+td{
+  padding: 16px;
+  text-align: center;
+  font-size: 14px;
+  color: #374151;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: center;
+  vertical-align: middle;
+  ;
+}
+
+td img{
+  width: 120px;
+  height: 95px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 2px solid #e5e7eb;
+  margin: 0px auto;
+}
+.updatebtn{
+  padding: 12px 30px;
+  border: solid 1px blueviolet;
+  font-size: small;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: 1s;
+  margin: 0px auto;
+}
+.updatebtn:hover{
+  color: white;
+  border: solid 1px transparent;
+  background-color: blueviolet;
+}
+.deletebtn{
+  padding: 12px 30px;
+  border: solid 1px red;
+  font-size: small;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: 1s;
+  margin: 0px auto;
+}
+.deletebtn:hover{
+  color: white;
+  border: solid 1px transparent;
+  background-color: red;
+}
+/* WEBSITE PORTFOLIO CSS ENDS */

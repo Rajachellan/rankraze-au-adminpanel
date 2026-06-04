@@ -1,4 +1,4 @@
-const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://api.rankraze.com") + "/api";
+ export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + "/api";
 
 const getAuthToken = () => {
     if (typeof window !== "undefined") {
