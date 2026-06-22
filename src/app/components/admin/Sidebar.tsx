@@ -82,6 +82,15 @@ export default function Sidebar() {
             <span className="font-medium">Blogs</span>
           </Link>
 
+          <Link 
+            href="/admin/contact-us" 
+            onClick={closeSidebar} 
+            className="flex items-center gap-3 p-3 rounded-xl hover:bg-blue-50 hover:text-blue-700 transition-all duration-200 group"
+          >
+            <Phone size={20} className="group-hover:text-blue-600" /> 
+            <span className="font-medium">Leads</span>
+          </Link>
+
           <div>
             <button
               onClick={() => setOpenPortfolio(!openPortfolio)}
@@ -153,9 +162,6 @@ export default function Sidebar() {
               </Link>
               <Link onClick={closeSidebar} href="/admin/internship" className="flex gap-3 p-2.5 text-sm rounded-lg hover:bg-gray-50 hover:text-blue-600 transition-colors">
                 <GraduationCap size={16} /> Internship
-              </Link>
-              <Link onClick={closeSidebar} href="/admin/contact-us" className="flex gap-3 p-2.5 text-sm rounded-lg hover:bg-gray-50 hover:text-blue-600 transition-colors">
-                <Phone size={16} /> Contact Us
               </Link>
             </div>
           </div>

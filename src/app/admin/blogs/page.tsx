@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import RichTextEditor from "../../components/RichTextEditor";
 import { Upload, X, Plus, Info } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, getApiBaseUrl } from "@/lib/api";
 
 const CATEGORIES = [
   "Digital Marketing",
@@ -93,7 +93,7 @@ export default function BlogsPage() {
     setActiveTab("edit");
   };
 
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+  const API_BASE_URL = getApiBaseUrl();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 

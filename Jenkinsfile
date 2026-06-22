@@ -10,8 +10,8 @@ pipeline {
         CONTAINER_UPLOAD_DIR = "/app/uploads"
 
         NODE_ENV     = "production"
-        API_BASE_URL = "https://api.rankraze.com"
-        NEXT_PUBLIC_API_URL = "https://api.rankraze.com"
+        API_BASE_URL = "https://api.rankraze.uk"
+        NEXT_PUBLIC_API_URL = "https://api.rankraze.uk"
         LOG_LEVEL    = "info"
     }
 

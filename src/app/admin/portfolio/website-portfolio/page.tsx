@@ -5,7 +5,7 @@ import { IoMdAdd } from "react-icons/io";
 import Image from 'next/image'
 import uploadImage from '../../../../../public/Uploadimage3.png'
 import Axios, {AxiosError} from 'axios'
-import {API_URL} from  '../../../../lib/api'
+import { getApiUrl } from  '../../../../lib/api'
 
 interface PortfolioData {
   _id:string
@@ -56,7 +56,7 @@ export default function WebsitePortfolioPage() {
       formData.append("category",category)
 
 
-      let res=await Axios.post(`${API_URL}/add/websiteportfolio`,formData)
+      let res=await Axios.post(`${getApiUrl()}/add/websiteportfolio`,formData)
       alert(res.data.message)
       setName("")
       setFields("")
@@ -89,7 +89,7 @@ export default function WebsitePortfolioPage() {
    const [datas,setDatas]=useState<PortfolioData[]>([])
   async function gettingDatas() {
     try{
-      let res=await Axios.get(`${API_URL}/get/websiteportfolio`)
+      let res=await Axios.get(`${getApiUrl()}/get/websiteportfolio`)
       setDatas(res.data.Data)
     }
     catch(err){
@@ -126,7 +126,7 @@ export default function WebsitePortfolioPage() {
       setUpdateFields(findbyId.fields)
       setUpdateCategory(findbyId.category)
       setupdateId(Id)
-      setUpdateWebImage(`${API_URL}/wbUploads/${findbyId.image}`)
+      setUpdateWebImage(`${getApiUrl()}/wbUploads/${findbyId.image}`)
     }
   }
 
@@ -155,7 +155,7 @@ export default function WebsitePortfolioPage() {
       formData.append("category",updateCategory)
 
 
-      const res=await Axios.put(`${API_URL}/update/websiteportfolio/${updateId}`,formData)
+      const res=await Axios.put(`${getApiUrl()}/update/websiteportfolio/${updateId}`,formData)
       alert(res.data.message)
       // setUpdateWebName("")
       // setUpdateFields("")
@@ -178,7 +178,7 @@ export default function WebsitePortfolioPage() {
  // DELETING FUNCTION
  async function deleteWebsitePortFolio(Id:string) {
     try{
-      let res=await Axios.delete(`${API_URL}/delete/websiteportfolio/${Id}`)
+      let res=await Axios.delete(`${getApiUrl()}/delete/websiteportfolio/${Id}`)
       alert(res.data.message)
       gettingDatas()
     }
@@ -293,7 +293,7 @@ export default function WebsitePortfolioPage() {
           <td>{x.name}</td>
           <td>{x.category}</td>
           <td>{x.fields}</td>
-          <td><img src={`${API_URL}/wbUploads/${x.image}`} alt="webportfolioimage" height={0} width={0} /></td>
+          <td><img src={`${getApiUrl()}/wbUploads/${x.image}`} alt="webportfolioimage" height={0} width={0} /></td>
           <td><button className="updatebtn" onClick={()=>{findId(x._id);setupdateModalOpen(true)}}>UPDATE <PiNotePencil style={{fontSize:"18px"}} /></button></td>
           <td><button className="deletebtn" onClick={()=>deleteWebsitePortFolio(x._id)}>DELETE <MdDeleteOutline style={{fontSize:"18px"}}/></button></td>
           </tr>

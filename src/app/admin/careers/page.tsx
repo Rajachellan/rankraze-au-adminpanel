@@ -3,6 +3,7 @@
 import { useState } from "react";
 import RichTextEditor from "../../components/RichTextEditor";
 import { X, Plus, Info, Briefcase, MapPin, Search } from "lucide-react";
+import { getApiUrl } from "@/lib/api";
 
 const JOB_TYPES = ["Full-time", "Part-time", "Internship"];
 
@@ -65,7 +66,7 @@ export default function CareersPage() {
         skills,
       };
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/api/jobs`, {
+      const response = await fetch(`${getApiUrl()}/jobs`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

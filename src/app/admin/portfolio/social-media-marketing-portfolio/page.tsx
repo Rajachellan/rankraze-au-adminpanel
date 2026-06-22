@@ -3,7 +3,7 @@
 import { IoMdAdd } from "react-icons/io";
 import uploadImage from '../../../../../public/Uploadimage3.png'
 import Axios, {AxiosError} from 'axios'
-import {API_URL} from  '../../../../lib/api'
+import { getApiUrl } from  '../../../../lib/api'
 import { useState,useEffect } from "react";
 
 import { MdDeleteOutline } from "react-icons/md";
@@ -47,7 +47,7 @@ export default function SocialMediaMarketingPortfolioPage() {
       formData.append("socialmediaportfoliocategory",socialmediaportfoliocategory)
 
 
-      let res=await Axios.post(`${API_URL}/add/socialmediaportfolio`,formData)
+      let res=await Axios.post(`${getApiUrl()}/add/socialmediaportfolio`,formData)
       alert(res.data.message)
       setsocialmediaportfoliocategory("")
       setFile(null)
@@ -75,7 +75,7 @@ export default function SocialMediaMarketingPortfolioPage() {
 
   async function gettingData() {
     try{
-      const res=await Axios.get(`${API_URL}/get/socialmediaportfolio`)
+      const res=await Axios.get(`${getApiUrl()}/get/socialmediaportfolio`)
       setDatas(res.data.Data)
     }
     catch(err){
@@ -105,7 +105,7 @@ export default function SocialMediaMarketingPortfolioPage() {
     if(findbyId){
       setupdatesmCategory(findbyId.socialmediaportfoliocategory)
       setupdateId(Id)
-      setupdateSmImage(`${API_URL}/smUploads/${findbyId.socialmediaportfolioimage}`)
+      setupdateSmImage(`${getApiUrl()}/smUploads/${findbyId.socialmediaportfolioimage}`)
     }
   }
 
@@ -129,7 +129,7 @@ export default function SocialMediaMarketingPortfolioPage() {
 
        formData.append("socialmediaportfoliocategory",updatesmCategory)
 
-        const res=await Axios.put(`${API_URL}/update/socialMediaPortfolio/${updateId}`,formData)
+        const res=await Axios.put(`${getApiUrl()}/update/socialMediaPortfolio/${updateId}`,formData)
         alert(res.data.message)
         gettingData()
       }
@@ -144,7 +144,7 @@ export default function SocialMediaMarketingPortfolioPage() {
 
     async function deletesm(Id:String) {
       try{
-        let res=await Axios.delete(`${API_URL}/delete/socialMediaPortfolio/${Id}`)
+        let res=await Axios.delete(`${getApiUrl()}/delete/socialMediaPortfolio/${Id}`)
         alert(res.data.message)
         gettingData()
       }
@@ -252,7 +252,7 @@ export default function SocialMediaMarketingPortfolioPage() {
             return(
               <tr key={x._id}>
               <td>{x.socialmediaportfoliocategory}</td>
-              <td><img src={`${API_URL}/smUploads/${x.socialmediaportfolioimage}`} alt="socialmediamarketingportfolioimage" height={0} width={0} /></td>
+              <td><img src={`${getApiUrl()}/smUploads/${x.socialmediaportfolioimage}`} alt="socialmediamarketingportfolioimage" height={0} width={0} /></td>
               <td><button className="updatebtn" onClick={()=>{setupdateModalOpen(true);     findId(x._id)}}>UPDATE <PiNotePencil style={{fontSize:"18px"}} /></button></td>
               <td><button className="deletebtn" onClick={()=>deletesm(x._id)}>DELETE <MdDeleteOutline style={{fontSize:"18px"}}/></button></td>
               </tr>

@@ -1,4 +1,9 @@
- export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + "/api";
+import { getApiBaseUrl, getApiUrl } from "./apiBaseUrl";
+
+export { getApiBaseUrl, getApiUrl };
+/** @deprecated Use getApiUrl() so production host detection works at request time */
+export const API_URL = getApiUrl();
+export const API_BASE_URL = getApiBaseUrl();
 
 const getAuthToken = () => {
     if (typeof window !== "undefined") {
@@ -22,7 +27,7 @@ const getHeaders = (isFormData: boolean = false) => {
 
 export const api = {
     async get(endpoint: string) {
-        const url = `${API_URL}${endpoint}`;
+        const url = `${getApiUrl()}${endpoint}`;
         console.log(`🌐 API Request [GET]: ${url}`);
         const response = await fetch(url, {
             headers: getHeaders(),
@@ -32,7 +37,7 @@ export const api = {
 
     async post(endpoint: string, data: any) {
         const isFormData = data instanceof FormData;
-        const response = await fetch(`${API_URL}${endpoint}`, {
+        const response = await fetch(`${getApiUrl()}${endpoint}`, {
             method: "POST",
             headers: getHeaders(isFormData),
             body: isFormData ? data : JSON.stringify(data),
@@ -42,7 +47,7 @@ export const api = {
 
     async put(endpoint: string, data: any) {
         const isFormData = data instanceof FormData;
-        const response = await fetch(`${API_URL}${endpoint}`, {
+        const response = await fetch(`${getApiUrl()}${endpoint}`, {
             method: "PUT",
             headers: getHeaders(isFormData),
             body: isFormData ? data : JSON.stringify(data),
@@ -51,7 +56,7 @@ export const api = {
     },
 
     async delete(endpoint: string) {
-        const response = await fetch(`${API_URL}${endpoint}`, {
+        const response = await fetch(`${getApiUrl()}${endpoint}`, {
             method: "DELETE",
             headers: getHeaders(),
         });
