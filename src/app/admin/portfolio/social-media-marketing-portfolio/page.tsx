@@ -1,7 +1,6 @@
 "use client"
 
 import { IoMdAdd } from "react-icons/io";
-import uploadImage from '../../../../../public/Uploadimage3.png'
 import Axios, {AxiosError} from 'axios'
 import { getApiUrl } from  '../../../../lib/api'
 import { useState,useEffect } from "react";
@@ -209,7 +208,7 @@ export default function SocialMediaMarketingPortfolioPage() {
         <Image src={
           socialmediaportfolioimage ?
           socialmediaportfolioimage :
-          uploadImage
+          "/file.svg"
         } alt='websiteportfolioimage' unoptimized style={{borderRadius:"20px"}} width={0} height={0} className="inputimage"/>
         <input type="file" hidden id="websiteportfolioFile" onChange={(e)=>getImage(e)} required/>
         </label>
