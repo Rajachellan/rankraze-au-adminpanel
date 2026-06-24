@@ -58,7 +58,9 @@ pipeline {
                 docker run -d \
                     --name $CONTAINER_NAME \
                     --restart always \
-                    -p $APP_PORT:3003 \
+                    -p $APP_PORT:$APP_PORT \
+                    -e PORT=$APP_PORT \
+                    -e HOSTNAME=0.0.0.0 \
                     -v $HOST_UPLOAD_DIR:$CONTAINER_UPLOAD_DIR \
                     -e NODE_ENV=$NODE_ENV \
                     -e API_BASE_URL=$API_BASE_URL \

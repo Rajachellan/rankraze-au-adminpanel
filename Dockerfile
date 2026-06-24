@@ -2,24 +2,21 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Copy both files (lock file included)
 COPY package.json package-lock.json ./
+RUN npm ci --legacy-peer-deps
 
-# Install dependencies with legacy peer deps support
-RUN npm install --legacy-peer-deps
-
-# Copy rest of the code
 COPY . .
 
-# Pass build arguments for Next.js env variables
-ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_API_URL=https://api.rankraze.uk
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 
-# Build Next.js app
 RUN npm run build
 
-# Expose Next.js default port
-EXPOSE 3003
+# Coolify/proxy expects the app to listen on $PORT (default 3000)
+ENV NODE_ENV=production
+ENV HOSTNAME=0.0.0.0
+ENV PORT=3000
 
-# Start Next.js
+EXPOSE 3000
+
 CMD ["npm", "start"]
