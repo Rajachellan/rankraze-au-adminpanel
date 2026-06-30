@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import RichTextEditor from "../../components/RichTextEditor";
-import { Upload, X, Plus, Info } from "lucide-react";
+import { Upload, X, Plus, Info, Trash2, Loader2 } from "lucide-react";
 import { api, getApiBaseUrl } from "@/lib/api";
 
 const CATEGORIES = [
@@ -32,6 +32,10 @@ interface Blog {
   tags?: string[];
   keywords?: string[];
   focusKeyword?: string[];
+  userName?: string;
+  userEmail?: string;
+  userImage?: string;
+  userAbout?: string;
 }
 
 export default function BlogsPage() {
@@ -41,6 +45,10 @@ export default function BlogsPage() {
     metaTitle: "",
     metaDesc: "",
     status: "publish",
+    userName: "",
+    userEmail: "",
+    userAbout: "",
+    userImage: "" // preview only (base64 or existing URL)
   });
 
   const [content, setContent] = useState("");
@@ -50,8 +58,14 @@ export default function BlogsPage() {
   const [tagInput, setTagInput] = useState("");
   const [keywordInput, setKeywordInput] = useState("");
   const [focusKeywordInput, setFocusKeywordInput] = useState("");
+
+  // Featured blog image
   const [image, setImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+  // Author/user image (separate file from featured image)
+  const [userImageFile, setUserImageFile] = useState<File | null>(null);
+
   const [loading, setLoading] = useState(false);
   const [blogs, setBlogs] = useState<Blog[]>([]);
   const [fetching, setFetching] = useState(true);
@@ -59,7 +73,12 @@ export default function BlogsPage() {
   const [message, setMessage] = useState({ type: "", text: "" });
   const [activeTab, setActiveTab] = useState<"edit" | "preview">("edit");
 
+  // Delete state
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
   // Search & Pagination States
+  const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -104,32 +123,50 @@ export default function BlogsPage() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const fetchBlogs = async (page = 1, search = "") => {
+  const fetchBlogs = useCallback(async (page = 1, search = "") => {
     setFetching(true);
     try {
-      const data = await api.get(`/blogs?page=${page}&limit=${blogsPerPage}&search=${search}`);
+      const data = await api.get(`/blogs?page=${page}&limit=${blogsPerPage}&search=${encodeURIComponent(search)}`);
       const blogsData = Array.isArray(data) ? data : (data.blogs || []);
       setBlogs(blogsData);
       setTotalPages(data.totalPages || 1);
       setTotalBlogsCount(data.totalBlogs || 0);
     } catch (error) {
       console.error("Failed to fetch blogs", error);
+      setMessage({ type: "error", text: "Failed to load blogs" });
     } finally {
       setFetching(false);
     }
-  };
+  }, []);
+
+  // Debounce search input -> searchQuery
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      setSearchQuery(searchInput);
+      setCurrentPage(1);
+    }, 400);
+    return () => clearTimeout(handle);
+  }, [searchInput]);
 
   useEffect(() => {
     fetchBlogs(currentPage, searchQuery);
-  }, [currentPage, searchQuery]);
+  }, [currentPage, searchQuery, fetchBlogs]);
+
+  // Auto-dismiss success/error banners
+  useEffect(() => {
+    if (!message.text) return;
+    const t = setTimeout(() => setMessage({ type: "", text: "" }), 4000);
+    return () => clearTimeout(t);
+  }, [message]);
 
   const handleAddTag = (type: "tags" | "keywords" | "focusKeywords") => {
     const value = type === "tags" ? tagInput : type === "keywords" ? keywordInput : focusKeywordInput;
     const setter = type === "tags" ? setTags : type === "keywords" ? setKeywords : setFocusKeywords;
     const inputSetter = type === "tags" ? setTagInput : type === "keywords" ? setKeywordInput : setFocusKeywordInput;
 
-    if (value.trim()) {
-      setter((prev: string[]) => [...prev, value.trim()]);
+    const trimmed = value.trim();
+    if (trimmed) {
+      setter((prev: string[]) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
       inputSetter("");
     }
   };
@@ -139,12 +176,18 @@ export default function BlogsPage() {
     setter((prev: string[]) => prev.filter((_, i) => i !== index));
   };
 
+  // Featured blog image
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const allowedTypes = ["image/webp", "image/jpeg", "image/jpg", "image/png"];
       if (!allowedTypes.includes(file.type)) {
         setMessage({ type: "error", text: "Only WebP, JPEG, and PNG images are allowed" });
+        return;
+      }
+      const maxSizeMB = 5;
+      if (file.size > maxSizeMB * 1024 * 1024) {
+        setMessage({ type: "error", text: `Image must be smaller than ${maxSizeMB}MB` });
         return;
       }
       setImage(file);
@@ -156,6 +199,38 @@ export default function BlogsPage() {
     }
   };
 
+  // Author/user image - mirrors the featured image handling, stored as a separate File
+  const handleUserImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const allowedTypes = ["image/webp", "image/jpeg", "image/jpg", "image/png"];
+      if (!allowedTypes.includes(file.type)) {
+        setMessage({ type: "error", text: "Only WebP, JPEG, and PNG images are allowed" });
+        return;
+      }
+      const maxSizeMB = 5;
+      if (file.size > maxSizeMB * 1024 * 1024) {
+        setMessage({ type: "error", text: `Image must be smaller than ${maxSizeMB}MB` });
+        return;
+      }
+      setUserImageFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        // base64 used ONLY for preview, not sent directly as the upload payload
+        setFormData((prev) => ({
+          ...prev,
+          userImage: reader.result as string,
+        }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeUserImage = () => {
+    setFormData((prev) => ({ ...prev, userImage: "" }));
+    setUserImageFile(null);
+  };
+
   const handleEdit = (blog: Blog) => {
     setEditingId(blog._id);
     setFormData({
@@ -164,6 +239,14 @@ export default function BlogsPage() {
       metaTitle: blog.metaTitle || "",
       metaDesc: blog.metaDesc || "",
       status: blog.status || "publish",
+      userName: blog.userName || "",
+      userEmail: blog.userEmail || "",
+      userAbout: blog.userAbout || "",
+      userImage: blog.userImage
+        ? (blog.userImage.startsWith('http') || blog.userImage.startsWith('data:')
+            ? blog.userImage
+            : `${API_BASE_URL}${blog.userImage}`)
+        : ""
     });
     setContent(blog.content || "");
     setTags(blog.tags || []);
@@ -172,7 +255,9 @@ export default function BlogsPage() {
     const imgUrl = blog.images;
     setImagePreview(imgUrl ? (imgUrl.startsWith('http') ? imgUrl : `${API_BASE_URL}${imgUrl}`) : null);
     setImage(null);
+    setUserImageFile(null); // keep existing user image URL until a new file is chosen
     setActiveTab("edit");
+    setMessage({ type: "", text: "" });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -184,6 +269,10 @@ export default function BlogsPage() {
       metaTitle: "",
       metaDesc: "",
       status: "publish",
+      userName: "",
+      userEmail: "",
+      userAbout: "",
+      userImage: ""
     });
     setContent("");
     setTags([]);
@@ -191,11 +280,23 @@ export default function BlogsPage() {
     setFocusKeywords([]);
     setImagePreview(null);
     setImage(null);
+    setUserImageFile(null);
     setActiveTab("edit");
+    setMessage({ type: "", text: "" });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!formData.title.trim()) {
+      setMessage({ type: "error", text: "Title is required" });
+      return;
+    }
+    if (!content.trim() || content === "<p></p>") {
+      setMessage({ type: "error", text: "Blog content cannot be empty" });
+      return;
+    }
+
     setLoading(true);
     setMessage({ type: "", text: "" });
 
@@ -207,13 +308,28 @@ export default function BlogsPage() {
       data.append("metaTitle", formData.metaTitle);
       data.append("metaDesc", formData.metaDesc);
       data.append("status", formData.status);
-      
+      data.append("userName", formData.userName);
+      data.append("userEmail", formData.userEmail);
+      data.append("userAbout", formData.userAbout);
+
       tags.forEach(tag => data.append("tags[]", tag));
       keywords.forEach(kw => data.append("keywords[]", kw));
       focusKeywords.forEach(fkw => data.append("focusKeyword[]", fkw));
 
+      // Featured blog image (file field: "image")
       if (image) {
         data.append("image", image);
+      }
+
+      // Author/user image (file field: "userImage")
+      if (userImageFile) {
+        data.append("userImage", userImageFile);
+      } else if (editingId && formData.userImage && !formData.userImage.startsWith("data:")) {
+        // Editing existing blog, no new file chosen -> keep old URL string
+        data.append("userImage", formData.userImage);
+      } else if (!editingId === false && formData.userImage === "") {
+        // user explicitly removed the image
+        data.append("userImage", "");
       }
 
       const endpoint = editingId ? `/blogs/${editingId}` : "/blogs";
@@ -222,7 +338,7 @@ export default function BlogsPage() {
       if (result.success || result.blog || result.data) {
         setMessage({ type: "success", text: `Blog ${editingId ? 'updated' : 'created'} successfully!` });
         if (!editingId) handleCancel();
-        fetchBlogs();
+        fetchBlogs(currentPage, searchQuery);
       } else {
         setMessage({ type: "error", text: result.message || "Something went wrong" });
       }
@@ -233,6 +349,35 @@ export default function BlogsPage() {
     }
   };
 
+  const handleDeleteClick = (id: string) => {
+    setConfirmDeleteId(id);
+  };
+
+  const cancelDelete = () => setConfirmDeleteId(null);
+
+  const confirmDelete = async (id: string) => {
+    setDeletingId(id);
+    try {
+      const result = await api.delete(`/blogs/${id}`);
+      if (result.success !== false) {
+        setMessage({ type: "success", text: "Blog deleted successfully" });
+        if (editingId === id) handleCancel();
+
+        const isLastItemOnPage = blogs.length === 1 && currentPage > 1;
+        const nextPage = isLastItemOnPage ? currentPage - 1 : currentPage;
+        setCurrentPage(nextPage);
+        fetchBlogs(nextPage, searchQuery);
+      } else {
+        setMessage({ type: "error", text: result.message || "Failed to delete blog" });
+      }
+    } catch (error: any) {
+      setMessage({ type: "error", text: error.message || "Failed to delete blog" });
+    } finally {
+      setDeletingId(null);
+      setConfirmDeleteId(null);
+    }
+  };
+
   return (
     <div className="max-w-5xl mx-auto pb-12">
       <div className="flex justify-between items-center mb-8">
@@ -240,18 +385,19 @@ export default function BlogsPage() {
           {editingId ? "Edit Blog" : "Create New Blog"}
         </h1>
         <div className="flex gap-3">
-          <button 
+          <button
              onClick={handleCancel}
              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
           >
             Cancel
           </button>
 
-          <button 
+          <button
             onClick={handleSubmit}
             disabled={loading}
-            className="px-6 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-6 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
+            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             {loading ? "Saving..." : (editingId ? "Update Blog" : "Publish Blog")}
           </button>
         </div>
@@ -259,7 +405,7 @@ export default function BlogsPage() {
 
       {message.text && (
         <div className={`mb-6 p-4 rounded-lg flex items-center gap-3 ${message.type === 'success' ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
-          <Info className="w-5 h-5" />
+          <Info className="w-5 h-5 flex-shrink-0" />
           <p className="text-sm font-medium">{message.text}</p>
         </div>
       )}
@@ -347,8 +493,8 @@ export default function BlogsPage() {
                   </div>
                 )}
 
-                <article 
-                  className="prose prose-slate prose-lg max-w-none 
+                <article
+                  className="prose prose-slate prose-lg max-w-none
                   prose-headings:text-gray-900 prose-headings:font-extrabold
                   prose-p:text-gray-600 prose-p:leading-relaxed
                   prose-a:text-blue-600 prose-a:font-bold prose-a:no-underline hover:prose-a:underline
@@ -356,52 +502,76 @@ export default function BlogsPage() {
                   prose-blockquote:border-l-4 prose-blockquote:border-blue-500 prose-blockquote:bg-blue-50 prose-blockquote:p-4 prose-blockquote:rounded-r-xl prose-blockquote:text-blue-800 prose-blockquote:italic"
                   dangerouslySetInnerHTML={{ __html: content || "<p class='text-gray-400 italic'>No content written yet...</p>" }}
                 />
+
+                {(formData.userName || formData.userImage) && (
+                  <div className="mt-10 pt-6 border-t border-gray-100 flex items-center gap-4">
+                    {formData.userImage && (
+                      <img src={formData.userImage} alt={formData.userName} className="w-12 h-12 rounded-full object-cover border" />
+                    )}
+                    <div>
+                      <p className="text-sm font-bold text-gray-900">{formData.userName || "Author Name"}</p>
+                      {formData.userAbout && <p className="text-xs text-gray-500 max-w-md">{formData.userAbout}</p>}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
 
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-6">
             <h2 className="text-lg font-bold text-gray-800 border-b pb-3">SEO Configuration</h2>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Meta Title</label>
+                <div className="flex justify-between items-center mb-2">
+                  <label className="block text-sm font-semibold text-gray-700">Meta Title</label>
+                  <span className={`text-xs font-medium ${formData.metaTitle.length > 60 ? 'text-red-500' : 'text-gray-400'}`}>
+                    {formData.metaTitle.length}/60
+                  </span>
+                </div>
                 <input
                   type="text"
                   name="metaTitle"
                   value={formData.metaTitle}
                   onChange={handleInputChange}
                   placeholder="SEO Title (Google results)"
+                  maxLength={70}
                   className="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none transition-all text-gray-900"
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Meta Description</label>
+                <div className="flex justify-between items-center mb-2">
+                  <label className="block text-sm font-semibold text-gray-700">Meta Description</label>
+                  <span className={`text-xs font-medium ${formData.metaDesc.length > 160 ? 'text-red-500' : 'text-gray-400'}`}>
+                    {formData.metaDesc.length}/160
+                  </span>
+                </div>
                 <textarea
                   name="metaDesc"
                   value={formData.metaDesc}
                   onChange={handleInputChange}
                   rows={2}
                   placeholder="Short summary for search engines..."
+                  maxLength={200}
                   className="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none resize-none transition-all text-gray-900"
                 />
               </div>
             </div>
 
             <div className="space-y-4">
-              <TagInputSection 
-                label="Keywords" 
-                items={keywords} 
+              <TagInputSection
+                label="Keywords"
+                items={keywords}
                 inputValue={keywordInput}
                 setInputValue={setKeywordInput}
                 onAdd={() => handleAddTag("keywords")}
                 onRemove={(i) => handleRemoveTag("keywords", i)}
                 placeholder="Add focus keywords..."
               />
-              
-              <TagInputSection 
-                label="Focus Keywords" 
-                items={focusKeywords} 
+
+              <TagInputSection
+                label="Focus Keywords"
+                items={focusKeywords}
                 inputValue={focusKeywordInput}
                 setInputValue={setFocusKeywordInput}
                 onAdd={() => handleAddTag("focusKeywords")}
@@ -409,9 +579,9 @@ export default function BlogsPage() {
                 placeholder="Target specific keywords..."
               />
 
-              <TagInputSection 
-                label="Tags" 
-                items={tags} 
+              <TagInputSection
+                label="Tags"
+                items={tags}
                 inputValue={tagInput}
                 setInputValue={setTagInput}
                 onAdd={() => handleAddTag("tags")}
@@ -420,12 +590,98 @@ export default function BlogsPage() {
               />
             </div>
           </div>
+
+          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
+            <h2 className="text-lg font-bold text-gray-800 border-b pb-3">
+              Author Details
+            </h2>
+
+            {/* Name */}
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                User Name
+              </label>
+              <input
+                type="text"
+                name="userName"
+                value={formData.userName}
+                onChange={handleInputChange}
+                className="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none"
+                placeholder="Enter author name"
+              />
+            </div>
+
+            {/* Email */}
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                User Email
+              </label>
+              <input
+                type="email"
+                name="userEmail"
+                value={formData.userEmail}
+                onChange={handleInputChange}
+                className="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none"
+                placeholder="Enter email"
+              />
+            </div>
+
+            {/* About */}
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                About User
+              </label>
+              <textarea
+                name="userAbout"
+                value={formData.userAbout}
+                onChange={handleInputChange}
+                rows={3}
+                className="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none resize-none"
+                placeholder="Short bio..."
+              />
+            </div>
+
+            {/* Image Upload (separate file field: userImage) */}
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                User Image
+              </label>
+
+              <input
+                type="file"
+                accept="image/webp,image/jpeg,image/png"
+                onChange={handleUserImageChange}
+                className="w-full text-sm"
+              />
+
+              {formData.userImage && (
+                <div className="flex items-center gap-3 mt-3">
+                  <img
+                    src={formData.userImage}
+                    alt="Author"
+                    className="w-20 h-20 rounded-full object-cover border"
+                  />
+                  {userImageFile && (
+                    <span className="text-xs text-gray-500 truncate max-w-[150px]">{userImageFile.name}</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={removeUserImage}
+                    className="text-xs font-semibold text-red-500 hover:text-red-700"
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
         </div>
 
         <div className="space-y-8">
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-6">
             <h2 className="text-lg font-bold text-gray-800 border-b pb-3">Publishing</h2>
-            
+
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">Category</label>
               <select
@@ -460,8 +716,8 @@ export default function BlogsPage() {
 
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
             <h2 className="text-lg font-bold text-gray-800 border-b pb-3">Featured Image</h2>
-            
-            <div 
+
+            <div
               onClick={() => fileInputRef.current?.click()}
               className={`relative h-48 rounded-lg border-2 border-dashed border-gray-200 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 transition-colors overflow-hidden ${imagePreview ? 'border-solid' : ''}`}
             >
@@ -505,15 +761,12 @@ export default function BlogsPage() {
              <h2 className="text-xl font-extrabold text-gray-900">All Blogs</h2>
              <span className="text-sm text-gray-500">{totalBlogsCount} entries total</span>
            </div>
-           
+
            <div className="relative w-full md:w-64">
              <input
                type="text"
-               value={searchQuery}
-               onChange={(e) => {
-                 setSearchQuery(e.target.value);
-                 setCurrentPage(1); // Reset to first page on search
-               }}
+               value={searchInput}
+               onChange={(e) => setSearchInput(e.target.value)}
                placeholder="Search blogs by title..."
                className="w-full pl-10 pr-4 py-2 text-sm rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none transition-all"
              />
@@ -532,7 +785,7 @@ export default function BlogsPage() {
              </svg>
            </div>
         </div>
-        
+
         {fetching ? (
            <div className="p-8 text-center text-gray-500">Loading blogs...</div>
         ) : blogs.length === 0 ? (
@@ -563,7 +816,7 @@ export default function BlogsPage() {
                     </td>
                     <td className="px-6 py-4">
                       <span className={`px-2.5 py-1 text-xs font-semibold rounded-full border ${
-                        blog.status === 'publish' ? 'bg-green-50 text-green-700 border-green-100' : 
+                        blog.status === 'publish' ? 'bg-green-50 text-green-700 border-green-100' :
                         blog.status === 'draft' ? 'bg-yellow-50 text-yellow-700 border-yellow-100' :
                         'bg-gray-50 text-gray-600 border-gray-100'
                       }`}>
@@ -574,12 +827,41 @@ export default function BlogsPage() {
                       {new Date(blog.createdAt).toLocaleDateString()}
                     </td>
                     <td className="px-6 py-4 text-right">
-                       <button 
-                         onClick={() => handleEdit(blog)}
-                         className="text-blue-600 hover:text-blue-800 font-medium text-sm"
-                       >
-                         Edit
-                       </button>
+                      <div className="flex justify-end items-center gap-4">
+                        <button
+                          onClick={() => handleEdit(blog)}
+                          className="text-blue-600 hover:text-blue-800 font-medium text-sm"
+                        >
+                          Edit
+                        </button>
+
+                        {confirmDeleteId === blog._id ? (
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-gray-500">Delete?</span>
+                            <button
+                              onClick={() => confirmDelete(blog._id)}
+                              disabled={deletingId === blog._id}
+                              className="text-xs font-bold text-red-600 hover:text-red-800 disabled:opacity-50"
+                            >
+                              {deletingId === blog._id ? "..." : "Yes"}
+                            </button>
+                            <button
+                              onClick={cancelDelete}
+                              className="text-xs font-bold text-gray-500 hover:text-gray-700"
+                            >
+                              No
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => handleDeleteClick(blog._id)}
+                            className="text-gray-400 hover:text-red-600 transition-colors"
+                            title="Delete blog"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -599,15 +881,15 @@ export default function BlogsPage() {
           >
             Previous
           </button>
-          
+
           <div className="flex gap-1 overflow-x-auto pb-1 max-w-[200px] sm:max-w-none">
             {[...Array(totalPages)].map((_, i) => (
               <button
                 key={i + 1}
                 onClick={() => setCurrentPage(i + 1)}
                 className={`flex-shrink-0 w-10 h-10 text-sm font-bold rounded-lg transition-all ${
-                  currentPage === i + 1 
-                  ? "bg-blue-600 text-white shadow-md scale-105" 
+                  currentPage === i + 1
+                  ? "bg-blue-600 text-white shadow-md scale-105"
                   : "bg-white text-gray-600 hover:bg-gray-50 border border-gray-200"
                 }`}
               >
@@ -625,22 +907,23 @@ export default function BlogsPage() {
           </button>
         </div>
       )}
+
     </div>
   );
 }
 
-function TagInputSection({ 
-  label, 
-  items, 
-  inputValue, 
-  setInputValue, 
-  onAdd, 
-  onRemove, 
-  placeholder 
-}: { 
-  label: string, 
-  items: string[], 
-  inputValue: string, 
+function TagInputSection({
+  label,
+  items,
+  inputValue,
+  setInputValue,
+  onAdd,
+  onRemove,
+  placeholder
+}: {
+  label: string,
+  items: string[],
+  inputValue: string,
   setInputValue: (v: string) => void,
   onAdd: () => void,
   onRemove: (i: number) => void,
