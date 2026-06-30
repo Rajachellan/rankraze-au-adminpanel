@@ -36,6 +36,7 @@ interface Blog {
   userEmail?: string;
   userImage?: string;
   userAbout?: string;
+  userLinkedin?: string;
 }
 
 export default function BlogsPage() {
@@ -48,7 +49,8 @@ export default function BlogsPage() {
     userName: "",
     userEmail: "",
     userAbout: "",
-    userImage: "" // preview only (base64 or existing URL)
+    userImage: "", // preview only (base64 or existing URL)
+    userLinkedin: ""
   });
 
   const [content, setContent] = useState("");
@@ -242,6 +244,7 @@ export default function BlogsPage() {
       userName: blog.userName || "",
       userEmail: blog.userEmail || "",
       userAbout: blog.userAbout || "",
+      userLinkedin: blog.userLinkedin || "",
       userImage: blog.userImage
         ? (blog.userImage.startsWith('http') || blog.userImage.startsWith('data:')
             ? blog.userImage
@@ -272,7 +275,8 @@ export default function BlogsPage() {
       userName: "",
       userEmail: "",
       userAbout: "",
-      userImage: ""
+      userImage: "",
+      userLinkedin: ""
     });
     setContent("");
     setTags([]);
@@ -311,6 +315,7 @@ export default function BlogsPage() {
       data.append("userName", formData.userName);
       data.append("userEmail", formData.userEmail);
       data.append("userAbout", formData.userAbout);
+      data.append("userLinkedin", formData.userLinkedin);
 
       tags.forEach(tag => data.append("tags[]", tag));
       keywords.forEach(kw => data.append("keywords[]", kw));
@@ -638,6 +643,21 @@ export default function BlogsPage() {
                 rows={3}
                 className="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none resize-none"
                 placeholder="Short bio..."
+              />
+            </div>
+
+            {/* LinkedIn */}
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                User LinkedIn
+              </label>
+              <input
+                type="url"
+                name="userLinkedin"
+                value={formData.userLinkedin}
+                onChange={handleInputChange}
+                className="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none"
+                placeholder="Enter LinkedIn profile URL"
               />
             </div>
 
