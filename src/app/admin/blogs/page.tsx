@@ -233,35 +233,70 @@ export default function BlogsPage() {
     setUserImageFile(null);
   };
 
-  const handleEdit = (blog: Blog) => {
+  const handleEdit = async (blog: Blog) => {
     setEditingId(blog._id);
-    setFormData({
-      title: blog.title || "",
-      category: blog.category || CATEGORIES[0],
-      metaTitle: blog.metaTitle || "",
-      metaDesc: blog.metaDesc || "",
-      status: blog.status || "publish",
-      userName: blog.userName || "",
-      userEmail: blog.userEmail || "",
-      userAbout: blog.userAbout || "",
-      userLinkedin: blog.userLinkedin || "",
-      userImage: blog.userImage
-        ? (blog.userImage.startsWith('http') || blog.userImage.startsWith('data:')
-            ? blog.userImage
-            : `${API_BASE_URL}${blog.userImage}`)
-        : ""
-    });
-    setContent(blog.content || "");
-    setTags(blog.tags || []);
-    setKeywords(blog.keywords || []);
-    setFocusKeywords(blog.focusKeyword || []);
-    const imgUrl = blog.images;
-    setImagePreview(imgUrl ? (imgUrl.startsWith('http') ? imgUrl : `${API_BASE_URL}${imgUrl}`) : null);
-    setImage(null);
-    setUserImageFile(null); // keep existing user image URL until a new file is chosen
-    setActiveTab("edit");
     setMessage({ type: "", text: "" });
+    setActiveTab("edit");
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Fetch full blog data (including content) by ID
+    try {
+      const data = await api.get(`/blogs/id/${blog._id}`);
+      const fullBlog = data.blog || data;
+
+      setFormData({
+        title: fullBlog.title || "",
+        category: fullBlog.category || CATEGORIES[0],
+        metaTitle: fullBlog.metaTitle || "",
+        metaDesc: fullBlog.metaDesc || "",
+        status: fullBlog.status || "publish",
+        userName: fullBlog.userName || "",
+        userEmail: fullBlog.userEmail || "",
+        userAbout: fullBlog.userAbout || "",
+        userLinkedin: fullBlog.userLinkedin || "",
+        userImage: fullBlog.userImage
+          ? (fullBlog.userImage.startsWith('http') || fullBlog.userImage.startsWith('data:')
+              ? fullBlog.userImage
+              : `${API_BASE_URL}${fullBlog.userImage}`)
+          : ""
+      });
+      setContent(fullBlog.content || "");
+      setTags(fullBlog.tags || []);
+      setKeywords(fullBlog.keywords || []);
+      setFocusKeywords(fullBlog.focusKeyword || []);
+      const imgUrl = fullBlog.images;
+      setImagePreview(imgUrl ? (imgUrl.startsWith('http') ? imgUrl : `${API_BASE_URL}${imgUrl}`) : null);
+      setImage(null);
+      setUserImageFile(null);
+    } catch (error) {
+      console.error("Failed to fetch full blog for editing", error);
+      setMessage({ type: "error", text: "Failed to load blog content for editing" });
+      // Fallback to whatever data we have from the list
+      setFormData({
+        title: blog.title || "",
+        category: blog.category || CATEGORIES[0],
+        metaTitle: blog.metaTitle || "",
+        metaDesc: blog.metaDesc || "",
+        status: blog.status || "publish",
+        userName: blog.userName || "",
+        userEmail: blog.userEmail || "",
+        userAbout: blog.userAbout || "",
+        userLinkedin: blog.userLinkedin || "",
+        userImage: blog.userImage
+          ? (blog.userImage.startsWith('http') || blog.userImage.startsWith('data:')
+              ? blog.userImage
+              : `${API_BASE_URL}${blog.userImage}`)
+          : ""
+      });
+      setContent(blog.content || "");
+      setTags(blog.tags || []);
+      setKeywords(blog.keywords || []);
+      setFocusKeywords(blog.focusKeyword || []);
+      const imgUrl = blog.images;
+      setImagePreview(imgUrl ? (imgUrl.startsWith('http') ? imgUrl : `${API_BASE_URL}${imgUrl}`) : null);
+      setImage(null);
+      setUserImageFile(null);
+    }
   };
 
   const handleCancel = () => {
